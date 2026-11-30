@@ -1,0 +1,6 @@
+# Copy to .dev.vars (git-ignored) for `wrangler dev`. These are Cloudflare's public Turnstile test values.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+REPORTER_SALT=dev-salt
+ALLOWED_ORIGINS=http://localhost:5173
+EXPECTED_HOSTNAME=example.com
+EXPECTED_ACTION=
