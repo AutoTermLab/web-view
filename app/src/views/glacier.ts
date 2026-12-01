@@ -1,17 +1,19 @@
-// #/glacier/GID278?trace=…&scene=…&season=JJA&color=season : the glacier's traces over the scene the selected trace was
-// drawn on (plan §8.2).
+// #/glacier/GID278?trace=…&scene=… (and the filters, coloring and map position, src/route.ts): the glacier's traces over
+// the scene the selected trace was drawn on (plan §8.2).
 import { Map as MapLibre, NavigationControl, ScaleControl, type ImageSource, type StyleSpecification } from "maplibre-gl";
 import { SEASON_COLORS, SENSOR_COLORS, traceColor } from "../colors";
 import { coverage } from "../coverage";
 import { DATA_BASE_URL, imageUrl, loadGlacier, loadGlaciers, versionUrl, type Glacier, type Traces } from "../data";
 import { saveBlob, SIMPLIFIED_NOTE, traceDownloadName, traceReadme, tracesZip } from "../download";
+import { citation, mapCaption, tracesCsv, tracesGeoJson } from "../export";
 import { FEEDBACK_ENABLED } from "../feedback";
-import { formatRoute } from "../route";
+import { formatRoute, type Route } from "../route";
 import { nearest, rankScenes, scenesByTrace, step, visibleTraces, type Scene, type Trace } from "../scenes";
 import { inferZone, warpToMercator } from "../warp";
 import { loadBasemap } from "./basemap";
 import { el, showError } from "./common";
 import { coverageChart } from "./coverage";
+import { busy, chartSvg, copyButton, loadPixels, mapImage, sceneGeoZip, scenePng, svgToPng, type Key } from "./downloads";
 import { panelResizer } from "./resizer";
 import { reportForm } from "./report";
 import { tabs } from "./tabs";
@@ -25,8 +27,13 @@ const SEASON_MONTHS: Record<string, string> = {
   DJF: "December–February", MAM: "March–May", JJA: "June–August", SON: "September–November",
 };
 const SELECTED_COLOR = "#ff3b30";
+// 24 × 24 line icons, drawn in the text color
+const CAMERA = '<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>';
+const LINK = '<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/>';
+const icon = (paths: string) => el("span", { className: "icon", ariaHidden: "true", innerHTML: `<svg viewBox="0 0 24 24" ` +
+  `fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>` });
 
-type GlacierRoute = { id: string; trace?: string; scene?: string; seasons?: string[]; color?: "season" };
+type GlacierRoute = Extract<Route, { view: "glacier" }>;
 
 export function renderGlacier(root: HTMLElement, route: GlacierRoute): () => void {
   root.className = "glacier";
@@ -43,7 +50,7 @@ export function renderGlacier(root: HTMLElement, route: GlacierRoute): () => voi
     const mapBox = el("div", { className: "map" });
     const panel = el("aside", { className: "panel" }, el("p", { className: "message" }, `Loading ${route.id}…`));
     root.replaceChildren(mapBox, panelResizer(root), panel);
-    const map = createMap(mapBox, glacier, style);
+    const map = createMap(mapBox, glacier, style, route.at);
     cleanup = () => map.remove();
     const { traces, scenes } = await data;
     if (!closed) cleanup = mount(map, panel, route, version, glacier, traces.features, scenes);
@@ -56,10 +63,9 @@ export function renderGlacier(root: HTMLElement, route: GlacierRoute): () => voi
   return () => { closed = true; cleanup(); };
 }
 
-function createMap(container: HTMLElement, glacier: Glacier, style: StyleSpecification) {
-  const map = new MapLibre({
-    container, style, attributionControl: { compact: true }, bounds: glacier.bbox, fitBoundsOptions: { padding: 40 },
-  });
+function createMap(container: HTMLElement, glacier: Glacier, style: StyleSpecification, at?: [number, number, number]) {
+  const map = new MapLibre({ container, style, attributionControl: { compact: true },
+    ...(at ? { center: [at[0], at[1]] as [number, number], zoom: at[2] } : { bounds: glacier.bbox, fitBoundsOptions: { padding: 40 } }) });
   map.addControl(new NavigationControl({ showCompass: false }));
   map.addControl(new ScaleControl({ unit: "metric" }));
   if (import.meta.env.DEV) Object.assign(window, { map }); // for the browser checks
@@ -81,9 +87,10 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
   const sceneIndex = scenesByTrace(allScenes);
   const featureById = new Map(features.map((f) => [f.properties.trace_id, f]));
   const available = SENSORS.filter((s) => glacier.counts.by_sensor[s]);
-  const sensors = new Set(available);
-  const chosen = SEASONS.filter((s) => route.seasons?.includes(s));
-  const seasons = new Set(chosen.length ? chosen : SEASONS);
+  const sensors = new Set(available.filter((s) => route.sensors?.includes(s)));
+  if (!sensors.size) available.forEach((s) => sensors.add(s));
+  const linked = SEASONS.filter((s) => route.seasons?.includes(s));
+  const seasons = new Set(linked.length ? linked : SEASONS);
   let list = visibleTraces(traces, sensors, seasons);
   let selected = list.some((t) => t.trace_id === route.trace) ? route.trace : list[0]?.trace_id;
   let sceneId = route.scene;
@@ -94,8 +101,8 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
     span.style.background = color;
     return span;
   };
-  const sensorBoxes = [...sensors].map((s) => {
-    const box = el("input", { type: "checkbox", checked: true, value: s });
+  const sensorBoxes = available.map((s) => {
+    const box = el("input", { type: "checkbox", checked: sensors.has(s), value: s });
     box.onchange = () => { box.checked ? sensors.add(s) : sensors.delete(s); refilter(); };
     return el("label", { className: "sensor" }, box, swatch(SENSOR_COLORS[s]),
       `${SENSOR_NAMES[s]} (${glacier.counts.by_sensor[s].toLocaleString()})`);
@@ -121,8 +128,8 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
   const report = FEEDBACK_ENABLED ? reportForm(version) : undefined; // hidden unless the feedback Worker is configured
   const opacity = el("input", { type: "range", min: "0", max: "1", step: "0.05", value: "1" });
   opacity.oninput = () => map.setPaintProperty("scene", "raster-opacity", +opacity.value);
-  const others = el("input", { type: "checkbox", checked: false });
-  others.onchange = () => map.setLayoutProperty("traces", "visibility", others.checked ? "visible" : "none");
+  const others = el("input", { type: "checkbox", checked: !!route.others });
+  others.onchange = () => { map.setLayoutProperty("traces", "visibility", others.checked ? "visible" : "none"); writeUrl(); };
   // The swatches beside the sensor or the season boxes are the legend; CSS shows the set that matches.
   const bySeason = el("input", { type: "checkbox", role: "switch", checked: route.color === "season" });
   bySeason.onchange = () => {
@@ -132,27 +139,70 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
   };
   panel.dataset.colorBy = bySeason.checked ? "season" : "sensor";
 
-  // --- downloads: the shown traces as a shapefile built here, or the full-resolution GeoPackage from the bucket
+  // --- downloads (the Download tab): this view, the selected trace and its scene, the shown traces, the chart, all traces.
+  // Everything but the last two links is built here from the loaded data.
+  let scene: Scene | undefined; // the scene on the map, set by update()
+  const glacierName = [glacier.id, glacier.name].filter(Boolean).join(" ");
+  const site = location.origin + location.pathname, today = () => new Date().toISOString().slice(0, 10);
+  const chosen = () => ({ sensors: available.filter((s) => sensors.has(s)), seasons: SEASONS.filter((s) => seasons.has(s)) });
+  const stem = () => traceDownloadName(glacier.id, chosen().sensors, available, chosen().seasons);
+  const filters = () => [chosen().sensors.length < available.length ? `sensors ${chosen().sensors.join(", ")}` : "all sensors",
+                         chosen().seasons.length < SEASONS.length ? `seasons ${chosen().seasons.join(", ")}` : "all seasons"].join(", ");
   const geopackage = versionUrl(DATA_BASE_URL, version, glacier.files.download_traces);
-  const download = el("button", { className: "download", onclick: () => {
-    const chosen = { sensors: available.filter((s) => sensors.has(s)), seasons: SEASONS.filter((s) => seasons.has(s)) };
-    const stem = traceDownloadName(glacier.id, chosen.sensors, available, chosen.seasons);
-    const filters = [chosen.sensors.length < available.length ? `sensors ${chosen.sensors.join(", ")}` : "all sensors",
-                     chosen.seasons.length < SEASONS.length ? `seasons ${chosen.seasons.join(", ")}` : "all seasons"].join(", ");
-    const readme = traceReadme({ glacier: [glacier.id, glacier.name].filter(Boolean).join(" "), version, count: list.length,
-      filters, stem, geopackage, site: location.origin + location.pathname, date: new Date().toISOString().slice(0, 10) });
-    saveBlob(tracesZip(stem, list.map((t) => featureById.get(t.trace_id)!), readme), `${stem}.zip`);
-  } });
-  const noteBox = el("span", { className: "note-box" });
-  const info = el("button", { className: "note-icon", type: "button", ariaLabel: "About the shapefile geometry",
-                              onclick: () => noteBox.classList.toggle("open") }, "!");
-  const tip = el("span", { className: "tip", role: "tooltip", id: "simplified-note" }, SIMPLIFIED_NOTE);
-  info.setAttribute("aria-describedby", tip.id);
-  noteBox.append(info, tip);
+  const readme = (count: number, filters: string, stem: string) => traceReadme({ glacier: glacierName, version, count, filters, stem,
+    geopackage, site, date: today() });
+  const shown = () => list.map((t) => featureById.get(t.trace_id)!);
+  const one = () => [featureById.get(selected!)!];
+  const file = (label: string, make: () => Blob | Promise<Blob>, name: () => string) => {
+    const button: HTMLButtonElement = el("button", { type: "button",
+      onclick: () => busy(button, async () => saveBlob(await make(), name())) }, label);
+    return button;
+  };
+  const json = (text: string) => new Blob([text], { type: "application/geo+json" });
+
+  const caption = () => {
+    const trace = byId.get(selected!)!;
+    return mapCaption({ glacier: glacierName, traceId: trace.trace_id, date: trace.date, sensor: SENSOR_NAMES[trace.sensor],
+      sceneId: scene?.id, credit: scene && credit(scene), version,
+      basemap: map.getContainer().querySelector(".maplibregl-ctrl-attrib-inner")?.textContent?.trim() || undefined });
+  };
+  const keys = (): Key[] => [{ color: SELECTED_COLOR, label: "Selected trace", casing: true },
+    ...(!others.checked ? [] : bySeason.checked
+      ? chosen().seasons.map((s) => ({ color: SEASON_COLORS[s], label: s }))
+      : chosen().sensors.map((s) => ({ color: SENSOR_COLORS[s], label: SENSOR_NAMES[s] })))];
+  // under the heading, on every tab: the map as an image for slides, and a link to this view
+  const mapPng = file("", () => mapImage(map, caption(), keys()), () => `${selected ?? glacier.id}_map.png`);
+  mapPng.className = "icon-button";
+  mapPng.title = mapPng.ariaLabel = "Save the map as an image (PNG)";
+  mapPng.append(icon(CAMERA));
+  const link = copyButton(icon(LINK), "Copy a link to this view", () => location.href);
+
+  const traceJson = file("GeoJSON", () => json(tracesGeoJson(one())), () => `${selected}.geojson`);
+  const traceShp = file("Shapefile", () => tracesZip(selected!, one(), readme(1, "the selected trace", selected!)), () => `${selected}.zip`);
+  const scenePlain = file("Scene image (PNG)", () => scenePng(imageUrl(DATA_BASE_URL, scene!.image)), () => `${scene!.id}.png`);
+  const sceneGeo = file("Scene image, georeferenced (zip)",
+    () => sceneGeoZip(imageUrl(DATA_BASE_URL, scene!.image), scene!.id, scene!.corners, credit(scene!)),
+    () => `${scene!.id}_georeferenced.zip`);
+
+  const shownShp = file("Shapefile", () => tracesZip(stem(), shown(), readme(list.length, filters(), stem())), () => `${stem()}.zip`);
+  const shownJson = file("GeoJSON", () => json(tracesGeoJson(shown())), () => `${stem()}.geojson`);
+  const shownCsv = file("List (CSV)", () => new Blob([tracesCsv(list, (id) => (sceneIndex.get(id) ?? []).map((s) => s.id))],
+    { type: "text/csv" }), () => `${stem()}.csv`);
+
+  const chartTitle = () => `${glacierName}: traces per month (${filters()})`;
+  const chartName = () => stem().replace("_traces", "_traces_per_month");
+  const chartSvgFile = file("SVG", () => new Blob([chartSvg(chart.element, chartTitle())], { type: "image/svg+xml" }),
+    () => `${chartName()}.svg`);
+  const chartPngFile = file("PNG", () => svgToPng(chartSvg(chart.element, chartTitle())), () => `${chartName()}.png`);
+
+  const selectedHeading = el("h3", {}), shownHeading = el("h3", {});
+  const group = (heading: string | HTMLElement, items: Node[], ...after: Node[]) => el("section", { className: "download-group" },
+    typeof heading === "string" ? el("h3", {}, heading) : heading, el("div", { className: "download-row" }, ...items), ...after);
 
   panel.replaceChildren(
     el("a", { href: formatRoute({ view: "overview" }) }, "← All glaciers"),
     el("h1", {}, glacier.id, glacier.name ? el("small", {}, ` ${glacier.name}`) : ""),
+    el("div", { className: "view-actions" }, mapPng, link),
     tabs("glacier-tabs", [
       ["Traces", [
         el("section", { className: "coverage-box" }, el("h2", {}, "Traces per month"), chart.element,
@@ -174,16 +224,25 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
           el("p", { className: "hint" }, "Winter (DJF) traces are nearly all from 2015 on, and mostly Sentinel-1 radar: optical " +
             "sensors see nothing in the polar night. Comparing seasons mostly compares recent years."))]],
       ["Download", [
-        el("section", { className: "downloads" },
-          el("div", { className: "download-row" }, download, noteBox),
-          el("a", { href: geopackage, download: "" }, "Full resolution, all traces (GeoPackage)"))]],
+        group(selectedHeading, [traceJson, traceShp, scenePlain, sceneGeo]),
+        group(shownHeading, [shownShp, shownJson, shownCsv], el("p", { className: "hint" }, `Trace files: ${SIMPLIFIED_NOTE}`)),
+        group("Traces per month chart", [chartSvgFile, chartPngFile]),
+        el("section", { className: "download-group" }, el("h3", {}, "All traces, full resolution"),
+          el("a", { href: geopackage, download: "" }, "Traces (GeoPackage)"),
+          el("a", { href: versionUrl(DATA_BASE_URL, version, glacier.files.download_timeseries), download: "" },
+            "Terminus length change over time (CSV)"),
+          el("p", { className: "hint" }, "Whether a positive length change means advance or retreat is still to be confirmed " +
+            "with the dataset's authors.")),
+        el("section", { className: "download-group" }, el("h3", {}, "Cite this data"),
+          el("p", { className: "citation" }, citation(version, site, today())),
+          copyButton("Copy citation", "Copy the citation", () => citation(version, site, today())))]],
     ]),
   );
 
   // --- map
   onStyle(map, () => {
     map.addSource("traces", { type: "geojson", data: { type: "FeatureCollection", features } as never, promoteId: "trace_id" });
-    map.addLayer({ id: "traces", type: "line", source: "traces", layout: { visibility: "none" },
+    map.addLayer({ id: "traces", type: "line", source: "traces", layout: { visibility: others.checked ? "visible" : "none" },
       paint: { "line-color": traceColor(bySeason.checked ? "season" : "sensor") as never, "line-width": 1, "line-opacity": 0.55 } });
     map.addLayer({ id: "selected-casing", type: "line", source: "traces", paint: { "line-color": "#000", "line-width": 4.5, "line-opacity": 0.7 } });
     map.addLayer({ id: "selected", type: "line", source: "traces", paint: { "line-color": SELECTED_COLOR, "line-width": 2 } });
@@ -196,6 +255,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
     const hit = map.queryRenderedFeatures([[x - 5, y - 5], [x + 5, y + 5]], { layers: ["traces", "selected"] })[0];
     if (hit) select(hit.properties.trace_id);
   });
+  map.on("moveend", () => writeUrl());
   map.on("mousemove", (e) => {
     if (!map.getLayer("traces")) return;
     const { x, y } = e.point;
@@ -217,11 +277,9 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
     const trace = selected ? byId.get(selected) : undefined;
     const ranked = trace ? rankScenes(sceneIndex.get(trace.trace_id) ?? [], geometry.get(trace.trace_id)!) : [];
     const scenes = ranked.map((r) => r.scene);
-    const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
+    scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
     sceneId = scene?.id;
-    history.replaceState(null, "", formatRoute({ view: "glacier", id: glacier.id, trace: selected, scene: sceneId,
-      seasons: seasons.size < SEASONS.length ? SEASONS.filter((s) => seasons.has(s)) : undefined,
-      color: bySeason.checked ? "season" : undefined }));
+    writeUrl();
 
     chart.select(trace?.date.slice(0, 7));
     const i = list.findIndex((t) => t.trace_id === selected);
@@ -229,8 +287,11 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
     slider.value = String(Math.max(i, 0));
     prev.disabled = i <= 0;
     next.disabled = i < 0 || i >= list.length - 1;
-    download.textContent = `${list.length.toLocaleString()} trace${list.length === 1 ? "" : "s"} (shapefile)`;
-    download.disabled = !list.length;
+    selectedHeading.textContent = trace ? `Selected trace · ${trace.trace_id}` : "Selected trace";
+    shownHeading.textContent = `Shown traces (${list.length.toLocaleString()})`;
+    for (const b of [mapPng, traceJson, traceShp]) b.disabled = !trace;
+    for (const b of [scenePlain, sceneGeo]) b.disabled = !scene;
+    for (const b of [shownShp, shownJson, shownCsv]) b.disabled = !list.length;
     position.textContent = list.length ? `${i + 1} of ${list.length.toLocaleString()}` : "No traces for these sensors and seasons";
 
     traceInfo.replaceChildren(...(trace ? [
@@ -247,6 +308,15 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
     showScene(map, scene).then(
       () => map.once("idle", () => { window.ready = true; }),
       (error) => console.error(`Could not show scene ${scene?.id}:`, error));
+  }
+
+  /** Keep the address bar on this view, so a reload or a copied link opens it as it is. */
+  function writeUrl() {
+    const { lng, lat } = map.getCenter();
+    history.replaceState(null, "", formatRoute({ view: "glacier", id: glacier.id, trace: selected, scene: sceneId,
+      sensors: sensors.size < available.length ? chosen().sensors : undefined,
+      seasons: seasons.size < SEASONS.length ? chosen().seasons : undefined,
+      color: bySeason.checked ? "season" : undefined, others: others.checked || undefined, at: [lng, lat, map.getZoom()] }));
   }
 
   const onKey = (e: KeyboardEvent) => {
@@ -270,13 +340,7 @@ async function showScene(map: MapLibre, scene: Scene | undefined) {
   if (map.getLayer("scene")) map.setLayoutProperty("scene", "visibility", "none"); // never show a stale scene
   if (!scene) return;
 
-  const response = await fetch(imageUrl(DATA_BASE_URL, scene.image));
-  if (!response.ok) throw new Error(`${response.status} for ${scene.image}`);
-  const bitmap = await createImageBitmap(await response.blob());
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  const context = canvas.getContext("2d")!;
-  context.drawImage(bitmap, 0, 0);
-  const warped = warpToMercator(context.getImageData(0, 0, bitmap.width, bitmap.height), scene.corners, inferZone(scene.corners));
+  const warped = warpToMercator(await loadPixels(imageUrl(DATA_BASE_URL, scene.image)), scene.corners, inferZone(scene.corners));
   if (shown !== scene.id || !map.style) return; // another scene was picked, or the view closed, meanwhile
 
   const image = new ImageData(warped.image.data as Uint8ClampedArray<ArrayBuffer>, warped.image.width, warped.image.height);
