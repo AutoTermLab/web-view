@@ -260,7 +260,7 @@ Run the full suite:
 ## Decisions (2026-12-01)
 
 1. **The site is live** at `https://autotermlab.github.io/web-view/` (the developer). Next: the `r2.dev` URL can be disabled once the live site is confirmed to read from `autoterm.bandicoots.net`. That's the default in `app/src/data.ts` unless the repo variable `DATA_BASE_URL` overrides it. The sandbox can't reach `autotermlab.github.io` to check.
-2. **Coloring by season shows the other traces:** turning on "Color the traces by season" also turns on "Show the other traces", including when the page opens with `?color=season`. This answers the question left open when feature 2 was built (2026-11-05). Turning the switch off leaves the box as it is. Not built yet.
+2. **Coloring by season shows the other traces:** turning on "Color the traces by season" also turns on "Show the other traces", including when the page opens with `?color=season`. This answers the question left open when feature 2 was built (2026-11-05). Turning the switch off leaves the box as it is. Built on `feature/season-shows-others`: `parseRoute` reads `color=season` as also `others=1`, and the switch ticks the box.
 3. **Still open, explained to the developer:**
    - recording each scene's Landsat tier (and the data version) in `images.json`, for the Tier 2 label (`docs/implementation-plan.md` §5.6, §8);
    - an `--images` mode for `prep/upload.sh`, to script the manual preview upload (`docs/imagery-procedure.md`, step 8).
