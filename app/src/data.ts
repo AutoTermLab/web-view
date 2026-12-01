@@ -18,7 +18,8 @@ export interface Glacier {
   bbox: [number, number, number, number];
   date_range: [string, string];
   counts: { total: number; by_sensor: Record<string, number> };
-  files: { traces: string; download_traces: string }; // download_traces: the full-resolution GeoPackage
+  // download_traces: the full-resolution GeoPackage; download_timeseries: the length-change time series as CSV
+  files: { traces: string; download_traces: string; download_timeseries: string };
 }
 
 export type Traces = FeatureCollection<LineString, Trace>;

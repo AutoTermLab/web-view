@@ -222,6 +222,23 @@ The original plan follows.
 
 ---
 
+## 6. More downloads and a link to the view (`feature/view-export`)
+
+Asked for 2026-12-01: everything that was easy to add, grouped by scope in the Download tab. All built in the browser from loaded data except the last two links.
+
+| Group | Files |
+|---|---|
+| This view (camera and link icons under the glacier's heading, on every tab) | Map image (PNG): the map at 2× or the screen's density, with a caption (glacier, date, sensor, trace, scene, image credit, data version, basemap credit), a key (selected trace, plus the sensors or seasons when the other traces are shown) and a scale bar. Copy link |
+| Selected trace | GeoJSON, shapefile, scene image as PNG (the stored AVIF doesn't open in PowerPoint), scene image georeferenced (zip: PNG in Web Mercator, `.pgw`, `.prj`, README) |
+| Shown traces | Shapefile (as before), GeoJSON, list as CSV (one row per trace, with its scenes). The simplified-geometry note is a line of text under them (it was a "!" icon) |
+| Traces per month chart | SVG and PNG, with a title naming the filters and the key, in the light theme |
+| All traces, full resolution | GeoPackage (as before), length-change time series as CSV (already in the bucket, not linked before), with a note that the sign is unconfirmed (plan §11.9) |
+| Cite this data | The paper, data version, site and date, with a copy button |
+
+- **The link holds the whole view:** the URL now also records the sensors (`sensor=`, repeated), the other traces (`others=1`) and the map position (`lon`, `lat`, `zoom`), and follows the map as it moves. Copying falls back to a selected text field where the clipboard is blocked.
+- **Not done:** an animated time-lapse (needs an encoder library).
+- **Checked:** 10 new tests (55 in `app/`). In headless Chrome every button produced its file; GDAL read the georeferenced scene's world file (GID278, 169 m pixels, top-left corner at 50.09° W, 69.27° N); a link with sensors, a season, the other traces and a position reopened as it was.
+
 ## Before the final merge of each branch
 
 Run the full suite:

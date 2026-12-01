@@ -89,7 +89,20 @@ input[role="switch"]:checked::before { transform: translateX(0.9rem); }
 input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .coverage-box { margin: 0 0 0.75rem; }
 .coverage-box h2 { font-size: 1em; font-weight: 400; color: var(--muted); margin: 0 0 0.25rem; }
-.downloads { margin: 0.25rem 0 0.75rem; }
+/* the Download tab: a group per scope, each a heading over a wrapping row of buttons */
+.download-group { margin: 0.25rem 0 0.9rem; }
+.download-group h3 { font-size: 0.9em; font-weight: 600; color: var(--muted); margin: 0 0 0.35rem; overflow-wrap: anywhere; }
+.download-group > a { display: block; margin: 0.2rem 0; }
+.download-group .hint { margin: 0.3rem 0 0; }
+.citation { font-size: 0.85em; margin: 0 0 0.4rem; }
+.copy { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.copy-status { color: var(--muted); font-size: 0.85em; }
+/* the camera and link buttons under the glacier's heading */
+.view-actions { display: flex; align-items: center; gap: 0.4rem; margin: -0.2rem 0 0.4rem; }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; height: 2rem; padding: 0 0.45rem; }
+.icon { display: inline-flex; }
+.icon svg { width: 1.1rem; height: 1.1rem; }
+.copy-field { font: inherit; font-size: 0.85em; width: 100%; padding: 0.2rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
 /* tabs (src/views/tabs.ts): Traces | Filters | Download, under the glacier's heading */
 .tabs { display: flex; gap: 0.25rem; margin: 0.25rem 0 0.6rem; border-bottom: 1px solid var(--line); }
 .tabs [role="tab"] {
@@ -99,14 +112,7 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .tabs [role="tab"]:hover { color: var(--fg); }
 .tabs [aria-selected="true"] { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
 .tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.downloads a { display: inline-block; margin-top: 0.4rem; }
-.download-row { position: relative; display: flex; align-items: center; gap: 0.4rem; }
-.note-icon { flex: none; min-width: 0; width: 1.5rem; height: 1.5rem; padding: 0; border-radius: 50%; font-weight: 700; color: var(--accent); }
-.tip {
-  display: none; position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin-top: 0.3rem; padding: 0.4rem 0.6rem;
-  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); font-size: 0.85em;
-}
-.note-icon:hover + .tip, .note-icon:focus + .tip, .note-box.open .tip { display: block; }
+.download-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .coverage { display: block; width: 100%; height: auto; }
 .coverage text { fill: var(--muted); font-size: 7px; dominant-baseline: middle; }
 .coverage .month { text-anchor: end; }
