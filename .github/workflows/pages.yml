@@ -35,6 +35,10 @@ jobs:
         env:
           # Repository variable; when unset, the app uses the default URL in src/data.ts.
           VITE_DATA_BASE_URL: ${{ vars.DATA_BASE_URL }}
+          # The trace report form (docs/feedback-plan.md §2) shows only when both are set.
+          VITE_FEEDBACK_URL: ${{ vars.FEEDBACK_URL }}
+          VITE_TURNSTILE_SITEKEY: ${{ vars.TURNSTILE_SITEKEY }}
+          VITE_APP_COMMIT: ${{ github.sha }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
