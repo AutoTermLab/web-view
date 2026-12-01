@@ -241,6 +241,19 @@ The glacier is the start of `trace_id`, so it isn't stored separately.
 - Browser (`tools/browser/`): with the variables unset, no button; with them set (Turnstile test site key, local `wrangler dev`), open GID278, select a trace, send a report, see the thanks message, and find the row in the local D1.
 - Probe: no console errors on `#/`, `#/list`, GID278 and GID85, with and without the variables.
 
+**As built (2026-11-30):**
+- `app/src/feedback.ts` (reasons, form rules, request body, sending, Turnstile loader) and `app/src/views/report.ts` (the form). In `glacier.ts` the box sits under the scene details., and is created only when both variables are set.
+- **The reason codes aren't copied by hand:** the app's test imports the Worker's list (`feedback/src/validate.ts`) and checks they match, so the two can't drift.
+- **Fix found while building:** ← and → stepped to another trace even while typing a comment, which closed the form and lost the text. The key handler now ignores the comment box. Checked in the browser before and after.
+- **Checked in headless Chrome** against `wrangler dev`, with Turnstile's always-pass test key:
+  - the widget passes in about 2.3 s;
+  - a report with two reasons and a comment containing quotes and `=1+1` arrived in the local D1 as sent, with the scene and data version;
+  - the button then reads "Reported: thank you";
+  - with the Worker stopped, the form stays open with "Couldn't send the report. Please try again later.";
+  - at 390 px wide the form, comment, widget and buttons fit.
+- Without the variables there's no report element, and the probe finds no console errors on the four pages; with them, none either.
+- 8 new tests (45 in `app/`). Not checked: a real screen reader, and the real (non-test) Turnstile key, which only works on `autotermlab.github.io`.
+
 ---
 
 ## 3. Reading the reports (in `feature/feedback-worker`, documented in `feedback/README.md`)

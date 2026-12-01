@@ -5,6 +5,7 @@ import { SEASON_COLORS, SENSOR_COLORS, traceColor } from "../colors";
 import { coverage } from "../coverage";
 import { DATA_BASE_URL, imageUrl, loadGlacier, loadGlaciers, versionUrl, type Glacier, type Traces } from "../data";
 import { saveBlob, SIMPLIFIED_NOTE, traceDownloadName, traceReadme, tracesZip } from "../download";
+import { FEEDBACK_ENABLED } from "../feedback";
 import { formatRoute } from "../route";
 import { nearest, rankScenes, scenesByTrace, step, visibleTraces, type Scene, type Trace } from "../scenes";
 import { inferZone, warpToMercator } from "../warp";
@@ -12,6 +13,7 @@ import { loadBasemap } from "./basemap";
 import { el, showError } from "./common";
 import { coverageChart } from "./coverage";
 import { panelResizer } from "./resizer";
+import { reportForm } from "./report";
 
 const SENSORS = ["L5", "L7", "L8", "S1", "S2"];
 const SENSOR_NAMES: Record<string, string> = {
@@ -113,6 +115,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
   const position = el("span", { className: "position" });
   const traceInfo = el("dl", { className: "info" });
   const sceneInfo = el("div", { className: "scene" });
+  const report = FEEDBACK_ENABLED ? reportForm(version) : undefined; // hidden unless the feedback Worker is configured
   const opacity = el("input", { type: "range", min: "0", max: "1", step: "0.05", value: "1" });
   opacity.oninput = () => map.setPaintProperty("scene", "raster-opacity", +opacity.value);
   const others = el("input", { type: "checkbox", checked: false });
@@ -156,7 +159,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
       el("p", { className: "legend" }, ...["none", "1", "2–3", "4–7", "8–15", "16+"].flatMap((label, i) =>
         [el("span", { className: `c${i}` }), `${label} `]))),
     el("div", { className: "stepper" }, prev, slider, next), position,
-    traceInfo, sceneInfo,
+    traceInfo, sceneInfo, report?.element ?? "",
     el("label", { className: "row" }, "Image opacity", opacity),
     el("label", { className: "row" }, others, "Show the other traces"),
     el("section", { className: "downloads" }, el("h2", {}, "Download"),
@@ -223,6 +226,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
       ["Uncertainty", trace.uncertainty_m == null ? "—" : `±${trace.uncertainty_m.toFixed(1)} m`], ["Trace", trace.trace_id],
     ].flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]) : []));
     renderSceneInfo(sceneInfo, trace, ranked, scene, (id) => { sceneId = id; update(); });
+    report?.show(trace?.trace_id, scene?.id);
 
     if (!map.getLayer("traces")) return; // onStyle above calls update() again
     map.setFilter("traces", ["all", ["in", ["get", "sensor"], ["literal", [...sensors]]],
@@ -235,6 +239,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
 
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement && e.target.type !== "checkbox") return; // sliders handle their own arrows
+    if (e.target instanceof HTMLTextAreaElement) return; // the report comment: arrows move the cursor
     if (e.key === "ArrowLeft") move(-1);
     if (e.key === "ArrowRight") move(1);
   };

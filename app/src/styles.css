@@ -124,6 +124,20 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .credit, .hint { color: var(--muted); font-size: 0.85em; }
 .note { color: var(--muted); font-style: italic; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+/* report a problem with the trace (src/views/report.ts) */
+.report { margin: 0.5rem 0 0.75rem; }
+.report-open { width: 100%; text-align: left; }
+.report-form fieldset label { display: flex; align-items: baseline; gap: 0.4rem; padding: 0.1rem 0; }
+.report-form .comment { display: grid; gap: 0.2rem; margin: 0.5rem 0; }
+.report-form textarea {
+  font: inherit; width: 100%; resize: vertical; padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg);
+}
+.report-form .counter { justify-self: end; color: var(--muted); font-size: 0.8em; }
+.report-form .turnstile:not(:empty) { margin: 0.5rem 0; }
+.report-buttons { display: flex; gap: 0.5rem; }
+.report .status:empty { display: none; }
+.report .status { margin: 0.4rem 0; }
 .row input[type="range"] { flex: 1; }
 
 @media (max-width: 720px) {
