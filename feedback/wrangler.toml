@@ -16,7 +16,7 @@ DAILY_CAP = "2000"                                  # reports in any 24 h, then 
 [[d1_databases]]
 binding = "DB"
 database_name = "autoterm-feedback"
-database_id = "00000000-0000-0000-0000-000000000000"   # replace with the id printed by `wrangler d1 create` (§0)
+database_id = "5d002c67-a192-4d5e-8572-f49d5fd8bacc"   # printed by `wrangler d1 create` (§0); not a secret
 migrations_dir = "migrations"
 
 [[ratelimits]]

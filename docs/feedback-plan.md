@@ -68,6 +68,8 @@ Checked in the sandbox on 2026-11-30 with Wrangler 4.169.1 and a throwaway Worke
 
 Done once, after feature 1 passes its tests and before it's deployed. Credentials stay on the developer's machine, like the R2 uploads.
 
+**Done 2026-12-01** (steps 1–4 and 6; step 5 not needed, the rate limiting binding deployed). Wrangler ran in a `node:22` container with an API token, so no local Node install is needed. Checked from the sandbox: `GET /` 404; preflight from `https://autotermlab.github.io` 204 with its CORS headers, from another origin 403 with none; `GET /reports` 405; wrong content type 415; broken JSON 400; unknown reason 400; a well-formed report with a fake Turnstile token 403 (so the salt is set, the rate limiter and `siteverify` answer, and nothing was stored). Left: one real report from the live site, then delete it.
+
 1. **D1:** `npx wrangler d1 create autoterm-feedback` (from `feedback/`). Put the printed `database_id` in `feedback/wrangler.toml`. Apply the schema: `npx wrangler d1 migrations apply autoterm-feedback --remote`.
 2. **Turnstile:** Dashboard → Turnstile → Add widget. Name "AutoTerm trace reports", hostname `autotermlab.github.io`, mode **Managed**. This gives a site key (public) and a secret key.
 3. **Secrets:** `npx wrangler secret put TURNSTILE_SECRET` and `npx wrangler secret put REPORTER_SALT` (a random string, e.g., `openssl rand -hex 32`). Keep a copy of the salt in a password manager: a new salt makes reporters unrecognisable for de-duplication.
