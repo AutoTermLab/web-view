@@ -430,8 +430,8 @@ Each milestone is built on its own branch and merged after review. Update the St
 | M1 | Prep pipeline on 3 glaciers | `feature/prep-pipeline` | `build.py --glaciers GID1,GID2,GID100` produces valid output; tests pass | **Done** (full 295-glacier build also verified; rebuild from a clean tree for M2) |
 | M2 | Full build + upload | `feature/upload` | All 295 glaciers built, invariants pass, `v1/` uploaded, `manifest.json` checked from the public URL | **Done** (`v1` uploaded 2026-10-22 from commit `958c5dc`; all 1,173 files verified against the manifest, §7) |
 | — | Imagery for published traces (one-off, `docs/imagery-procedure.md`) | `feature/previews` (others archived) | A scene and a linked preview for every published trace the data allows; uploaded and checked | **Done** (218,464 of 218,469 traces; uploaded 2026-11-04, full `rclone check` clean) |
-| M3 | App skeleton + overview | `feature/app-overview` | Deployed to Pages, loads `glaciers.json` from R2, map + table + filters work | **In progress** (map and table done on `feature/overview-map`; filters and the Pages deploy to come) |
-| M4 | Glacier detail | `feature/glacier-detail` | Trace map, sensor/season/year filters, time series, inspector, downloads | **In progress** (trace map, scene stepping, sensor and season filters, coloring by season, coverage chart, resizable panel, trace download (shapefile + GeoPackage link) done; the image download was dropped, `docs/update-plan.md` §5) |
+| M3 | App skeleton + overview | `feature/app-overview` | Deployed to Pages, loads `glaciers.json` from R2, map + table + filters work | **In progress** (map and table done on `feature/overview-map`; deployed to Pages and live at `https://autotermlab.github.io/web-view/`, confirmed by the developer 2026-12-01; filters to come) |
+| M4 | Glacier detail | `feature/glacier-detail` | Trace map, sensor/season/year filters, time series, inspector, downloads | **In progress** (trace map, scene stepping, sensor and season filters, coloring by season, coverage chart, resizable panel, trace download (shapefile + GeoPackage link) done; since 2026-12-01 the panel has three tabs (Traces: coverage chart, stepper and a "Selected trace" card; Filters; Download); the image download was dropped, `docs/update-plan.md` §5) |
 | M5 | Polish | `feature/polish` | URL state, error states, mobile layout, accessibility pass, README (data citation + how to rebuild) | — |
 | Later | Rejected images · full-record length-change trend · Greenland-wide PMTiles · ice-mask COGs · custom domain | — | — | — |
 
@@ -439,6 +439,8 @@ Each milestone is built on its own branch and merged after review. Update the St
 
 ## 11. Open questions
 Already decided: start on `r2.dev`, then the custom domain (moved 2026-11-04); host full-resolution downloads (§2). For everything below, build with the stated default until the developer answers.
+
+Deferred by the developer (2026-12-01): the questions for the dataset authors (4, 8 and 9) wait until later. Keep the defaults.
 
 1. **Trend period:** is v1's 2013–2021 slope acceptable, with the full-record trend as a later item? (Assumed yes.)
 2. **Season scheme:** meteorological (assumed), or melt/non-melt? Can both be offered?

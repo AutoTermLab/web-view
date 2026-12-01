@@ -235,3 +235,12 @@ Run the full suite:
 2. **Image zip:** A, built in the browser and limited by the filters (§5).
 3. **Seasons:** the four meteorological seasons only, for now. Custom months may come later (§2).
 4. **Custom domain:** yes, before feature 5 is shared (§0).
+
+## Decisions (2026-12-01)
+
+1. **The site is live** at `https://autotermlab.github.io/web-view/` (the developer). Next: the `r2.dev` URL can be disabled once the live site is confirmed to read from `autoterm.bandicoots.net`. That's the default in `app/src/data.ts` unless the repo variable `DATA_BASE_URL` overrides it. The sandbox can't reach `autotermlab.github.io` to check.
+2. **Coloring by season shows the other traces:** turning on "Color the traces by season" also turns on "Show the other traces", including when the page opens with `?color=season`. This answers the question left open when feature 2 was built (2026-11-05). Turning the switch off leaves the box as it is. Not built yet.
+3. **Still open, explained to the developer:**
+   - recording each scene's Landsat tier (and the data version) in `images.json`, for the Tier 2 label (`docs/implementation-plan.md` §5.6, §8);
+   - an `--images` mode for `prep/upload.sh`, to script the manual preview upload (`docs/imagery-procedure.md`, step 8).
+4. **Deferred:** the questions for the dataset authors (`docs/implementation-plan.md` §11, items 4, 8 and 9).
