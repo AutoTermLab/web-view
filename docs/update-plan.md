@@ -13,7 +13,7 @@ Five features. Each gets its own branch, is reviewed, and is merged into `main` 
 | 2 | Season filter in the glacier view, plus coloring the traces by season (**done**) | `feature/season-filter` | Low | High | None |
 | 3 | Trace coverage over time (year × month), plus a resizable panel (**done**) | `feature/coverage-chart` | Medium | High | None (hand-drawn SVG) |
 | 4 | Download the traces as a zipped shapefile (**done**) | `feature/trace-download` | Medium | High | None (own zip and shapefile writers) |
-| 5 | Download the scene previews as a zip | `feature/image-download` | Medium–high | Medium | None (reuses the zip writer from 4) |
+| 5 | Download the scene previews as a zip (**dropped** 2026-11-05: unlikely to be used) | `feature/image-download` | Medium–high | Medium | None (reuses the zip writer from 4) |
 
 **Complexity** is the amount of new code and moving parts. **Confidence** is how sure I am that it works as described, first time, without surprises.
 
@@ -167,6 +167,13 @@ Disable the `r2.dev` URL only after the deployed site has been switched over.
 ---
 
 ## 5. Scene preview download as a zip (`feature/image-download`)
+
+**Dropped (2026-11-05):** the developer judged it unlikely to be used. It was mostly built, then discarded unmerged. What the attempt found, for a later try:
+- **World files don't work for AVIF.** GDAL 3.11.4's AVIF driver ignores a `.wld` (also `.avifw`, `.afw`, `.aw`) and a `.prj` next to the image, so QGIS would not place it. A GDAL sidecar `<image>.avif.aux.xml` with `<SRS>EPSG:326zz</SRS>` and a `<GeoTransform>` does work.
+- **Checked on GID278 (DJF, 114 scenes)** with GDAL: every preview opened with its `.aux.xml`, the image size read from the AVIF `ispe` box matched GDAL's, and the corners landed within 0.56 m of `images.json` (which rounds them to about 1 m).
+- **Speed:** about 19 previews a second from the custom domain with 4 requests at a time, so GID278's 1,145 take about a minute. 156 of 295 glaciers have more than 1,000 scenes; GID91 has 7,633 (593 MB). The GID91 run was stopped before it finished, so memory use at that size is untested.
+
+The original plan follows.
 
 **What:** a "Download scenes (.zip)" button for the previews of the currently filtered traces.
 
