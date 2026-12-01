@@ -1,7 +1,7 @@
 // Tabs: a row of buttons above one panel at a time (the WAI-ARIA tabs pattern: ← → move between the tabs).
 import { el } from "./common";
 
-export function tabs(name: string, items: [label: string, content: Node[]][]): HTMLElement {
+export function tabs(name: string, items: [label: string | Node, content: Node[]][]): HTMLElement {
   const buttons = items.map(([label], i) => el("button", { type: "button", role: "tab", id: `${name}-tab-${i}`,
                                                           onclick: () => show(i) }, label));
   const panels = items.map(([, content], i) => el("div", { role: "tabpanel", id: `${name}-panel-${i}`, className: "tab-panel" },

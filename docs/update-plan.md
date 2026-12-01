@@ -239,6 +239,10 @@ Asked for 2026-12-01: everything that was easy to add, grouped by scope in the D
 - **Not done:** an animated time-lapse (needs an encoder library).
 - **Checked:** 10 new tests (55 in `app/`). In headless Chrome every button produced its file; GDAL read the georeferenced scene's world file (GID278, 169 m pixels, top-left corner at 50.09° W, 69.27° N); a link with sensors, a season, the other traces and a position reopened as it was.
 
+## 7. Filters tab shows how many are off (`feature/filter-count`)
+
+Asked for 2026-12-01. The Filters tab reads "Filters (N off)", N being the unchecked sensor and season boxes, so a narrowed view shows from the other tabs too; plain "Filters" when none are off. Tab names stay on one line (slightly narrower padding, so "Filters (5 off)" fits the panel while selected). Checked: a new test (56 in `app/`); in headless Chrome the count follows the boxes and a link with filters.
+
 ## Before the final merge of each branch
 
 Run the full suite:
