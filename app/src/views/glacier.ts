@@ -14,6 +14,7 @@ import { el, showError } from "./common";
 import { coverageChart } from "./coverage";
 import { panelResizer } from "./resizer";
 import { reportForm } from "./report";
+import { tabs } from "./tabs";
 
 const SENSORS = ["L5", "L7", "L8", "S1", "S2"];
 const SENSOR_NAMES: Record<string, string> = {
@@ -113,6 +114,8 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
   const prev = el("button", { title: "Previous trace (←)", onclick: () => move(-1) }, "‹");
   const next = el("button", { title: "Next trace (→)", onclick: () => move(1) }, "›");
   const position = el("span", { className: "position" });
+  const line = el("span", { className: "selected-line" }); // the selected trace's line on the map, as the card's marker
+  line.style.background = SELECTED_COLOR;
   const traceInfo = el("dl", { className: "info" });
   const sceneInfo = el("div", { className: "scene" });
   const report = FEEDBACK_ENABLED ? reportForm(version) : undefined; // hidden unless the feedback Worker is configured
@@ -150,22 +153,31 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
   panel.replaceChildren(
     el("a", { href: formatRoute({ view: "overview" }) }, "← All glaciers"),
     el("h1", {}, glacier.id, glacier.name ? el("small", {}, ` ${glacier.name}`) : ""),
-    el("fieldset", {}, el("legend", {}, "Sensors"), ...sensorBoxes),
-    el("label", { className: "row" }, bySeason, "Color the traces by season"),
-    el("fieldset", {}, el("legend", {}, "Seasons"), el("div", { className: "seasons" }, ...seasonBoxes),
-      el("p", { className: "hint" }, "Winter (DJF) traces are nearly all from 2015 on, and mostly Sentinel-1 radar: optical " +
-        "sensors see nothing in the polar night. Comparing seasons mostly compares recent years.")),
-    el("section", { className: "coverage-box" }, el("h2", {}, "Traces per month"), chart.element,
-      el("p", { className: "legend" }, ...["none", "1", "2–3", "4–7", "8–15", "16+"].flatMap((label, i) =>
-        [el("span", { className: `c${i}` }), `${label} `]))),
-    el("div", { className: "stepper" }, prev, slider, next), position,
-    traceInfo, sceneInfo, report?.element ?? "",
-    el("label", { className: "row" }, "Image opacity", opacity),
-    el("label", { className: "row" }, others, "Show the other traces"),
-    el("section", { className: "downloads" }, el("h2", {}, "Download"),
-      el("div", { className: "download-row" }, download, noteBox),
-      el("a", { href: geopackage, download: "" }, "Full resolution, all traces (GeoPackage)")),
-    el("p", { className: "hint" }, "Step through the traces by date with ← and →, or show the other traces and click one on the map."),
+    tabs("glacier-tabs", [
+      ["Traces", [
+        el("section", { className: "coverage-box" }, el("h2", {}, "Traces per month"), chart.element,
+          el("p", { className: "legend" }, ...["none", "1", "2–3", "4–7", "8–15", "16+"].flatMap((label, i) =>
+            [el("span", { className: `c${i}` }), `${label} `]))),
+        el("div", { className: "stepper" }, prev, slider, next),
+        // the selected trace's own details and controls, set apart from the filters and downloads for all the shown traces
+        el("section", { className: "trace-card", ariaLabel: "Selected trace" },
+          el("h2", {}, line, "Selected trace", position),
+          traceInfo, sceneInfo,
+          el("label", { className: "row" }, "Image opacity", opacity),
+          report?.element ?? ""),
+        el("label", { className: "row" }, others, "Show the other traces"),
+        el("p", { className: "hint" }, "Step through the traces by date with ← and →, or show the other traces and click one on the map.")]],
+      ["Filters", [
+        el("fieldset", {}, el("legend", {}, "Sensors"), ...sensorBoxes),
+        el("label", { className: "row" }, bySeason, "Color the traces by season"),
+        el("fieldset", {}, el("legend", {}, "Seasons"), el("div", { className: "seasons" }, ...seasonBoxes),
+          el("p", { className: "hint" }, "Winter (DJF) traces are nearly all from 2015 on, and mostly Sentinel-1 radar: optical " +
+            "sensors see nothing in the polar night. Comparing seasons mostly compares recent years."))]],
+      ["Download", [
+        el("section", { className: "downloads" },
+          el("div", { className: "download-row" }, download, noteBox),
+          el("a", { href: geopackage, download: "" }, "Full resolution, all traces (GeoPackage)"))]],
+    ]),
   );
 
   // --- map
@@ -219,7 +231,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
     next.disabled = i < 0 || i >= list.length - 1;
     download.textContent = `${list.length.toLocaleString()} trace${list.length === 1 ? "" : "s"} (shapefile)`;
     download.disabled = !list.length;
-    position.textContent = list.length ? `Trace ${i + 1} of ${list.length.toLocaleString()}` : "No traces for these sensors and seasons";
+    position.textContent = list.length ? `${i + 1} of ${list.length.toLocaleString()}` : "No traces for these sensors and seasons";
 
     traceInfo.replaceChildren(...(trace ? [
       ["Date", trace.date], ["Sensor", SENSOR_NAMES[trace.sensor]], ["Season", trace.season],

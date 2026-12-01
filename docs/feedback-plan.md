@@ -242,7 +242,7 @@ The glacier is the start of `trace_id`, so it isn't stored separately.
 - Probe: no console errors on `#/`, `#/list`, GID278 and GID85, with and without the variables.
 
 **As built (2026-11-30):**
-- `app/src/feedback.ts` (reasons, form rules, request body, sending, Turnstile loader) and `app/src/views/report.ts` (the form). In `glacier.ts` the box sits under the scene details., and is created only when both variables are set.
+- `app/src/feedback.ts` (reasons, form rules, request body, sending, Turnstile loader) and `app/src/views/report.ts` (the form). In `glacier.ts` the box sits under the scene details. After the developer's review (2026-12-01) the panel has three tabs (Traces, Filters, Download), and the box sits at the bottom of the "Selected trace" card on the Traces tab, under the image opacity. It is created only when both variables are set.
 - **The reason codes aren't copied by hand:** the app's test imports the Worker's list (`feedback/src/validate.ts`) and checks they match, so the two can't drift.
 - **Fix found while building:** ← and → stepped to another trace even while typing a comment, which closed the form and lost the text. The key handler now ignores the comment box. Checked in the browser before and after.
 - **Checked in headless Chrome** against `wrangler dev`, with Turnstile's always-pass test key:

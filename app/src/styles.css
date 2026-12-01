@@ -88,8 +88,17 @@ input[role="switch"]:checked { background: var(--accent); }
 input[role="switch"]:checked::before { transform: translateX(0.9rem); }
 input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .coverage-box { margin: 0 0 0.75rem; }
-.coverage-box h2, .downloads h2 { font-size: 1em; font-weight: 400; color: var(--muted); margin: 0 0 0.25rem; }
-.downloads { border-top: 1px solid var(--line); padding-top: 0.5rem; margin: 0.75rem 0; }
+.coverage-box h2 { font-size: 1em; font-weight: 400; color: var(--muted); margin: 0 0 0.25rem; }
+.downloads { margin: 0.25rem 0 0.75rem; }
+/* tabs (src/views/tabs.ts): Traces | Filters | Download, under the glacier's heading */
+.tabs { display: flex; gap: 0.25rem; margin: 0.25rem 0 0.6rem; border-bottom: 1px solid var(--line); }
+.tabs [role="tab"] {
+  margin-bottom: -1px; padding: 0.35rem 0.7rem; border: 1px solid transparent; border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0; background: none; color: var(--muted);
+}
+.tabs [role="tab"]:hover { color: var(--fg); }
+.tabs [aria-selected="true"] { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
+.tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .downloads a { display: inline-block; margin-top: 0.4rem; }
 .download-row { position: relative; display: flex; align-items: center; gap: 0.4rem; }
 .note-icon { flex: none; min-width: 0; width: 1.5rem; height: 1.5rem; padding: 0; border-radius: 50%; font-weight: 700; color: var(--accent); }
@@ -114,7 +123,14 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .stepper { display: flex; align-items: center; gap: 0.5rem; }
 .stepper input[type="range"] { flex: 1; min-width: 0; }
 .stepper span { flex: 1; text-align: center; }
-.position { display: block; color: var(--muted); font-size: 0.9em; margin: 0.25rem 0 0.5rem; }
+/* the selected trace: a card on the panel, marked with the trace's red line from the map */
+.trace-card {
+  margin: 0.6rem 0 0.9rem; padding: 0.5rem 0.75rem 0.6rem; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+.trace-card h2 { display: flex; align-items: center; gap: 0.5rem; font-size: 1em; margin: 0 0 0.35rem; }
+.selected-line { flex: none; width: 1.2rem; height: 0.22rem; border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6); }
+.position { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 0.9em; font-variant-numeric: tabular-nums; text-align: right; }
 .info { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; margin: 0 0 0.75rem; }
 .info dt { color: var(--muted); }
 .info dd { margin: 0; overflow-wrap: anywhere; }
@@ -125,7 +141,7 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .note { color: var(--muted); font-style: italic; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
 /* report a problem with the trace (src/views/report.ts) */
-.report { margin: 0.5rem 0 0.75rem; }
+.report { margin: 0.5rem 0 0; }
 .report-open { width: 100%; text-align: left; }
 .report-form fieldset label { display: flex; align-items: baseline; gap: 0.4rem; padding: 0.1rem 0; }
 .report-form .comment { display: grid; gap: 0.2rem; margin: 0.5rem 0; }
