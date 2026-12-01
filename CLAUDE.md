@@ -16,6 +16,7 @@ Static web app (GitHub Pages) for viewing and inspecting AutoTerm Greenland glac
 | Built data, ready for upload | `dist-data/` (git-ignored) |
 | Upload script (rclone → R2) | `prep/upload.sh` (run by the developer, not in the sandbox: R2 is firewalled and the credentials stay on their machine) |
 | Web app (Vite + TypeScript + MapLibre) | `app/`: `npm ci`, `npm run dev` (port 5173, the only local origin the bucket's CORS allows; `npm run preview` uses it too), `npm test`. Published by `.github/workflows/pages.yml` on push to `main`. In dev builds `window.map` is the MapLibre map, for the browser checks |
+| Trace feedback: report form → Cloudflare Worker → D1 | Plan in `docs/feedback-plan.md`. Worker in `feedback/`: `npm test`, `npm run dev` (port 8787, local D1), `npm run export` (CSV). Deployed by the developer (Cloudflare credentials stay on their machine) |
 | Browser tool for visual checks | `tools/browser/` |
 | Published data | `https://autoterm.bandicoots.net/autoterm` (R2 behind the custom domain, cached by Cloudflare; `v1` is live). Set as `VITE_DATA_BASE_URL`; the app fetches `<base>/latest.json`, then `<base>/<version>/glaciers.json`. The old `r2.dev` URL (`https://pub-f0be383784914488861cad529a904412.r2.dev/autoterm`) is to be disabled once the deployed site has switched |
 | GitHub repo / Pages | `AutoTermLab/web-view` → `https://autotermlab.github.io/web-view/` |

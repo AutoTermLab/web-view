@@ -9,7 +9,7 @@ Decisions taken 2026-11-30 are at the end of this file: anyone can report withou
 | # | Feature | Branch | Complexity | Confidence | New dependency |
 |---|---|---|---|---|---|
 | 0 | Cloudflare setup: D1 database, Turnstile widget, Worker domain (developer, dashboard) | — | Low | High | None |
-| 1 | The Worker: `POST /reports`, validation, Turnstile check, rate limit, D1 insert | `feature/feedback-worker` | Medium | Medium–high | `wrangler`, `@cloudflare/vitest-pool-workers` (in `feedback/` only; approved 2026-11-30) |
+| 1 | The Worker: `POST /reports`, validation, Turnstile check, rate limit, D1 insert | `feature/feedback-worker` | Medium | Medium–high | `wrangler`, `@cloudflare/vitest-plugin` (in `feedback/` only; approved 2026-11-30) |
 | 2 | "Report this trace" form in the trace inspector | `feature/feedback-form` | Low–medium | High | None (the Turnstile script loads from Cloudflare at runtime) |
 | 3 | Reading the reports: `npm run export` writes `reports.csv`; a few saved queries | in 1 | Low | High | None (Node standard library) |
 
@@ -50,8 +50,8 @@ Checked in the sandbox on 2026-11-30 with Wrangler 4.169.1 and a throwaway Worke
 
 | Step | Command (from `feedback/` unless noted) | What it uses |
 |---|---|---|
-| Unit and handler tests | `npm test` | Vitest inside `workerd`; a fresh local D1 per test, built from `schema.sql`; a fake Turnstile |
-| Create the local database | `npx wrangler d1 execute autoterm-feedback --local --file schema.sql` | Once, or after deleting `.wrangler/` to start clean |
+| Unit and handler tests | `npm test` | Vitest inside `workerd`; a local D1 built from `migrations/`, emptied before each test; a fake Turnstile and rate limiter |
+| Create the local database | `npx wrangler d1 migrations apply autoterm-feedback --local` | Once, or after deleting `.wrangler/` to start clean |
 | Run the Worker | `npx wrangler dev` (port 8787) | Local D1, `.dev.vars` (test secret, `localhost:5173` origin) |
 | Run the viewer against it | in `app/`: `VITE_FEEDBACK_URL=http://localhost:8787 VITE_TURNSTILE_SITEKEY=<always-pass test key> npm run dev` | The real form and the real Turnstile widget, in test mode |
 | Look at what was stored | `npm run export -- --local`, or `npx wrangler d1 execute autoterm-feedback --local --command "SELECT …"` | The local D1 |
@@ -68,7 +68,7 @@ Checked in the sandbox on 2026-11-30 with Wrangler 4.169.1 and a throwaway Worke
 
 Done once, after feature 1 passes its tests and before it's deployed. Credentials stay on the developer's machine, like the R2 uploads.
 
-1. **D1:** `npx wrangler d1 create autoterm-feedback` (from `feedback/`). Put the printed `database_id` in `feedback/wrangler.toml`. Apply the schema: `npx wrangler d1 execute autoterm-feedback --remote --file schema.sql`.
+1. **D1:** `npx wrangler d1 create autoterm-feedback` (from `feedback/`). Put the printed `database_id` in `feedback/wrangler.toml`. Apply the schema: `npx wrangler d1 migrations apply autoterm-feedback --remote`.
 2. **Turnstile:** Dashboard → Turnstile → Add widget. Name "AutoTerm trace reports", hostname `autotermlab.github.io`, mode **Managed**. This gives a site key (public) and a secret key.
 3. **Secrets:** `npx wrangler secret put TURNSTILE_SECRET` and `npx wrangler secret put REPORTER_SALT` (a random string, e.g., `openssl rand -hex 32`). Keep a copy of the salt in a password manager: a new salt makes reporters unrecognisable for de-duplication.
 4. **Deploy:** `npx wrangler deploy`. The Worker attaches to `autoterm-feedback.bandicoots.net` as a Custom Domain (set in `wrangler.toml`; Cloudflare creates the DNS record and certificate). `workers_dev = false` and `preview_urls = false`, so the custom domain is the only way in.
@@ -86,15 +86,17 @@ A new top-level folder, its own npm package, so the app's dependencies don't cha
 
 ```
 feedback/
-  package.json        wrangler, vitest 4.1.12 (same as app/), @cloudflare/vitest-pool-workers, typescript
+  package.json        wrangler 4.163.0, vitest 4.1.12 (same as app/), @cloudflare/vitest-plugin 1.8.3, typescript 7.0.2
   wrangler.toml       name, custom domain, D1 binding, rate limit binding, vars
-  schema.sql          the reports table
-  .dev.vars           local only, git-ignored: Turnstile test secret, a dev salt, localhost origin
+  migrations/         the reports table (0001_reports.sql), applied the same way in tests, locally and on Cloudflare
+  env.d.ts            types for the secrets, which `wrangler types` can't see
+  vitest.config.ts    the Workers test plugin, with test secrets
+  .dev.vars.example   copied to .dev.vars (local only, git-ignored): Turnstile test secret, a dev salt, localhost origin
   .wrangler/          local only, git-ignored: the local D1 database and Wrangler's cache
   src/index.ts        request handling: the order of checks below
   src/validate.ts     pure functions: parse and check the body
   src/reporter.ts     the salted IP hash
-  export.mjs          the CSV export (feature 3), run on the developer's machine
+  csv.mjs, export.mjs the CSV export (feature 3), run on the developer's machine
   test/*.test.ts
   README.md           local run, deploy, export (feature 3)
 ```
@@ -110,7 +112,7 @@ Each step rejects early, so the costly checks (Turnstile, D1) only run for well-
 | 3 | `Content-Type: application/json`; body at most 2,048 bytes (read with a cap, not trusting `Content-Length`) | 415 / 413 |
 | 4 | Body parses and passes `validate()` (rules below). Unknown fields are rejected | 400 with an error code |
 | 5 | Rate limit, keyed by the reporter hash: 10 reports per 60 s | 429 |
-| 6 | Turnstile `siteverify` with the token and the client IP: `success`, `hostname` equal to `EXPECTED_HOSTNAME`, `action` equal to `report` | 403 (or 503 if siteverify can't be reached) |
+| 6 | Turnstile `siteverify` with the token and the client IP: `success`, `hostname` equal to `EXPECTED_HOSTNAME`, `action` equal to `EXPECTED_ACTION` (`report`) | 403 (or 503 if siteverify can't be reached) |
 | 7 | Daily cap: fewer than `DAILY_CAP` (2,000) reports in the last 24 h. Stops a flood from filling the free D1 write quota | 503 |
 | 8 | `INSERT … ON CONFLICT (trace_id, reporter) DO NOTHING`, as a prepared statement | — |
 | 9 | 201 `{"ok": true}`. A repeat report of the same trace by the same reporter also returns 201, so the response doesn't reveal what's stored | — |
@@ -159,7 +161,7 @@ Not checked: whether the trace exists. The format check is enough to keep junk o
 - `other` makes the comment required. A comment can be added to any report.
 - Codes are only ever added, never renamed, so stored reports stay countable. Labels can be reworded at any time. A new code needs a change on both sides (Worker and app).
 
-### Schema (`schema.sql`)
+### Schema (`migrations/0001_reports.sql`)
 
 ```sql
 CREATE TABLE reports (
@@ -188,14 +190,18 @@ The glacier is the start of `trace_id`, so it isn't stored separately.
 
 ### Configuration (`wrangler.toml`)
 
-- `[vars]`: `ALLOWED_ORIGINS = "https://autotermlab.github.io"`, `EXPECTED_HOSTNAME = "autotermlab.github.io"`, `DAILY_CAP = "2000"`.
+- `[vars]`: `ALLOWED_ORIGINS = "https://autotermlab.github.io"`, `EXPECTED_HOSTNAME = "autotermlab.github.io"`, `EXPECTED_ACTION = "report"`, `DAILY_CAP = "2000"`.
 - Secrets: `TURNSTILE_SECRET`, `REPORTER_SALT`.
-- `.dev.vars` (local): Turnstile's always-pass test secret, a dev salt, `ALLOWED_ORIGINS = "http://localhost:5173"`, and `EXPECTED_HOSTNAME = "example.com"` (what the test secret returns, checked 2026-11-30).
+- `.dev.vars` (local): Turnstile's always-pass test secret, a dev salt, `ALLOWED_ORIGINS = "http://localhost:5173"`, `EXPECTED_HOSTNAME = "example.com"` and `EXPECTED_ACTION` empty: the test secret returns that hostname and no action (checked 2026-11-30).
 - Bindings: `DB` (D1), `LIMITER` (rate limiting, `simple = { limit = 10, period = 60 }`).
 
 ### Tests
 
-- **Harness:** `@cloudflare/vitest-pool-workers` runs the tests inside the Workers runtime with a local D1 and the real `schema.sql`. Version 0.23.0 supports vitest `^4.1.0`, which matches the app's 4.1.12 (checked 2026-11-30). This adds the two dev dependencies above, in `feedback/` only. **To approve.** Fallback if it fights npm 9 the way vitest did (`resume.md`): test `validate.ts` with plain vitest and check the D1 path by hand with `wrangler dev`.
+- **Harness:** `@cloudflare/vitest-plugin` runs the tests inside the Workers runtime with a local D1 built from `migrations/`.
+  - It's the new name of `@cloudflare/vitest-pool-workers`, which is deprecated and gets no more updates.
+  - Versions are pinned to releases at least two weeks old (2026-11-16): plugin 1.8.3, which itself pins wrangler 4.163.0. It supports vitest `^4.1.0`, matching the app's 4.1.12.
+  - Installed with `--legacy-peer-deps`, because of the npm 9 bug (`resume.md`).
+  - Two things the tests work around: D1 storage persists between tests in a file, so the table is emptied before each test; the local rate limiter counts across tests, so the tests use a fake that always allows (the 429 path has its own test).
 - **Turnstile in tests:** `siteverify` is passed into the handler, so tests use a fake that passes, fails, returns the wrong hostname or action, or throws. No network.
 - **Cases:**
   - `validate()`: each field's good and bad values; live IDs (including `GID262_20130818_L8_2` and a 67-character scene ID); unknown fields; `reasons` empty, not an array, with an unknown code, with a repeat, or out of order (stored in list order); `other` without a comment; a 501-character comment; control characters.
@@ -249,7 +255,7 @@ npm run export -- --since 2027-01-01
 npm run export -- --local         # the local database from `wrangler dev`, for testing
 ```
 
-- `feedback/export.mjs` (standard library only) runs `wrangler d1 execute autoterm-feedback --remote --json` with a fixed `SELECT`, then writes the CSV.
+- `feedback/export.mjs` (Node standard library only, with the CSV writer in `feedback/csv.mjs`) runs `wrangler d1 execute autoterm-feedback --remote --json` with a fixed `SELECT`, then writes the CSV.
 - Columns: `id`, `created_at`, `glacier` (taken from `trace_id`), `trace_id`, `date`, `sensor` (both from `trace_id`), `reasons` (joined with `;`, e.g. `offset;cloud`), `comment`, `scene_id`, `data_version`, `app_version`. `reporter` is left out, since a spreadsheet doesn't need it. UTF-8 with a byte-order mark, so Excel shows `mélange` correctly.
 - **Quoting:** every field that holds a comma, quote or line break is quoted (RFC 4180), so comments can't break the columns.
 - **Formula injection:** a comment starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`, so Excel or Sheets shows it as text instead of running it as a formula.
@@ -313,7 +319,7 @@ npx wrangler d1 execute autoterm-feedback --remote --json --command \
 2. **Reports are private,** in general. Publishing counts stays under "Later".
 3. **Flags only.** "Looks good" votes stay under "Later".
 4. **Reasons:** the developer's six errors (offset (translated), deviates at the fjord wall, doesn't reach the fjord wall, extends past the glacier's edge, cloud, mélange), plus `image_mismatch` and `other`, in one list (§1).
-5. **Dependencies approved:** `wrangler` and `@cloudflare/vitest-pool-workers`, as dev dependencies of `feedback/`.
+5. **Dependencies approved:** `wrangler` and `@cloudflare/vitest-pool-workers` (since renamed `@cloudflare/vitest-plugin`), as dev dependencies of `feedback/`.
 6. **Subdomain:** `autoterm-feedback.bandicoots.net`.
 7. **Several reasons per report:** yes, as checkboxes.
 8. **Comments:** optional on any report, required with `other`.

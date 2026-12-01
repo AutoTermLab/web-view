@@ -15,3 +15,9 @@ shots/
 # working notes, kept out of git on purpose
 resume.md
 docs/temp-data-to-find.md
+
+# feedback Worker: local secrets, local D1 state, generated types
+feedback/.dev.vars
+feedback/.wrangler/
+feedback/worker-configuration.d.ts
+feedback/reports.csv
