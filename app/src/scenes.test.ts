@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearest, rankScenes, scenesByTrace, step, visibleTraces, type Scene, type Trace } from "./scenes";
+import { filtersLabel, nearest, rankScenes, scenesByTrace, step, visibleTraces, type Scene, type Trace } from "./scenes";
 
 const scene = (id: string, traces: string[]): Scene => ({
   id, date: "2020-01-01", sensor: "S2", image: `GID1/${id}.avif`, corners: [[0, 1], [1, 1], [1, 0], [0, 0]], traces,
@@ -61,5 +61,13 @@ describe("step and nearest", () => {
     expect(nearest(list, "2020-01-01")).toBe("b");
     expect(nearest(list, "2022-01-01")).toBe("c");
     expect(nearest([], "2022-01-01")).toBeUndefined();
+  });
+});
+
+describe("filtersLabel", () => {
+  it("counts the sensors and seasons turned off", () => {
+    expect(filtersLabel(0)).toBe("Filters");
+    expect(filtersLabel(1)).toBe("Filters (1 off)");
+    expect(filtersLabel(3)).toBe("Filters (3 off)");
   });
 });

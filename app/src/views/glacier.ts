@@ -8,7 +8,7 @@ import { saveBlob, SIMPLIFIED_NOTE, traceDownloadName, traceReadme, tracesZip } 
 import { citation, mapCaption, tracesCsv, tracesGeoJson } from "../export";
 import { FEEDBACK_ENABLED } from "../feedback";
 import { formatRoute, type Route } from "../route";
-import { nearest, rankScenes, scenesByTrace, step, visibleTraces, type Scene, type Trace } from "../scenes";
+import { filtersLabel, nearest, rankScenes, scenesByTrace, step, visibleTraces, type Scene, type Trace } from "../scenes";
 import { inferZone, warpToMercator } from "../warp";
 import { loadBasemap } from "./basemap";
 import { el, showError } from "./common";
@@ -121,6 +121,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
   const prev = el("button", { title: "Previous trace (←)", onclick: () => move(-1) }, "‹");
   const next = el("button", { title: "Next trace (→)", onclick: () => move(1) }, "›");
   const position = el("span", { className: "position" });
+  const filtersTab = el("span", {}, "Filters"); // the tab's name, with how many filters are off
   const line = el("span", { className: "selected-line" }); // the selected trace's line on the map, as the card's marker
   line.style.background = SELECTED_COLOR;
   const traceInfo = el("dl", { className: "info" });
@@ -217,7 +218,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
           report?.element ?? ""),
         el("label", { className: "row" }, others, "Show the other traces"),
         el("p", { className: "hint" }, "Step through the traces by date with ← and →, or show the other traces and click one on the map.")]],
-      ["Filters", [
+      [filtersTab, [
         el("fieldset", {}, el("legend", {}, "Sensors"), ...sensorBoxes),
         el("label", { className: "row" }, bySeason, "Color the traces by season"),
         el("fieldset", {}, el("legend", {}, "Seasons"), el("div", { className: "seasons" }, ...seasonBoxes),
@@ -292,6 +293,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
     for (const b of [mapPng, traceJson, traceShp]) b.disabled = !trace;
     for (const b of [scenePlain, sceneGeo]) b.disabled = !scene;
     for (const b of [shownShp, shownJson, shownCsv]) b.disabled = !list.length;
+    filtersTab.textContent = filtersLabel(available.length - sensors.size + SEASONS.length - seasons.size);
     position.textContent = list.length ? `${i + 1} of ${list.length.toLocaleString()}` : "No traces for these sensors and seasons";
 
     traceInfo.replaceChildren(...(trace ? [

@@ -55,6 +55,11 @@ export function visibleTraces(traces: Trace[], sensors: Set<string>, seasons: Se
     .sort((a, b) => a.date.localeCompare(b.date) || a.trace_id.localeCompare(b.trace_id));
 }
 
+/** The Filters tab's name, with how many sensor and season boxes are unchecked, so it shows while another tab is open. */
+export function filtersLabel(off: number): string {
+  return off ? `Filters (${off} off)` : "Filters";
+}
+
 /** The trace `delta` places from `current` in a date-sorted list, stopping at the ends. */
 export function step(list: Trace[], current: string, delta: number): string {
   const i = list.findIndex((t) => t.trace_id === current);
