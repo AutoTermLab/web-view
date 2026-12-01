@@ -243,6 +243,10 @@ Asked for 2026-12-01: everything that was easy to add, grouped by scope in the D
 
 Asked for 2026-12-01. The Filters tab reads "Filters (N off)", N being the unchecked sensor and season boxes, so a narrowed view shows from the other tabs too; plain "Filters" when none are off. Tab names stay on one line (slightly narrower padding, so "Filters (5 off)" fits the panel while selected). Checked: a new test (56 in `app/`); in headless Chrome the count follows the boxes and a link with filters.
 
+## 8. Contact details (`feature/contact`)
+
+Asked for 2026-12-01: the developer's name and email under "List of all glaciers" on the overview (with space above) and at the bottom left of the glacier panel (after the content when the panel scrolls). Worded so that only questions about the website come to the developer (option C of a brainstorm): "This website:" over "<name> (developer)" and the email, then "The data and research:" over "Zhang et al., 2023", linking to the paper (`PAPER_URL`, also used in the citation). To keep the address from scrapers it is never written out whole: `app/src/contact.ts` joins its two parts when the page runs, so neither the repo (public) nor the built files hold it, and a test scans every source file for an email-shaped string. A scraper that runs the page's JavaScript can still read it; nothing short of a click-to-reveal or a contact form stops that.
+
 ## Before the final merge of each branch
 
 Run the full suite:

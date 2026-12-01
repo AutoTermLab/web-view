@@ -67,7 +67,14 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .resizer:hover::after, .resizer:focus-visible::after { border-color: var(--accent); }
 .glacier .map { min-height: 0; }
-.panel { overflow-y: auto; padding: 0.75rem 1rem 1.5rem; background: var(--panel); }
+.panel { display: flex; flex-direction: column; overflow-y: auto; padding: 0.75rem 1rem 1.5rem; background: var(--panel); }
+.panel > * { flex: none; }
+/* the maintainer's contact: under the intro on the overview, at the bottom of the glacier panel */
+.contact { margin-top: 1.25rem; color: var(--muted); font-size: 0.85em; font-style: normal; }
+.panel > .contact { margin-top: auto; padding-top: 1rem; }
+.contact a { white-space: nowrap; }
+.contact p { margin: 0; }
+.contact p + p { margin-top: 0.5rem; }
 .panel fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 0.5rem 0 0.75rem; padding: 0.4rem 0.6rem; }
 .panel legend { color: var(--muted); padding: 0 0.25rem; }
 .sensor { display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0; }

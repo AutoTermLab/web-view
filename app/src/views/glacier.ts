@@ -11,7 +11,7 @@ import { formatRoute, type Route } from "../route";
 import { filtersLabel, nearest, rankScenes, scenesByTrace, step, visibleTraces, type Scene, type Trace } from "../scenes";
 import { inferZone, warpToMercator } from "../warp";
 import { loadBasemap } from "./basemap";
-import { el, showError } from "./common";
+import { contact, el, showError } from "./common";
 import { coverageChart } from "./coverage";
 import { busy, chartSvg, copyButton, loadPixels, mapImage, sceneGeoZip, scenePng, svgToPng, type Key } from "./downloads";
 import { panelResizer } from "./resizer";
@@ -239,6 +239,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
           el("p", { className: "citation" }, citation(version, site, today())),
           copyButton("Copy citation", "Copy the citation", () => citation(version, site, today())))]],
     ]),
+    contact(),
   );
 
   // --- map
