@@ -5,7 +5,7 @@ import { loadGlaciers, type Glacier } from "../data";
 import { glacierPoints } from "../points";
 import { formatRoute } from "../route";
 import { loadBasemap } from "./basemap";
-import { el, showError } from "./common";
+import { contact, el, showError } from "./common";
 
 const MARKER_COLOR = "#0b62c4";
 
@@ -26,6 +26,7 @@ function mount(root: HTMLElement, version: string, glaciers: Glacier[], style: S
     el("h1", {}, "AutoTerm glacier termini"),
     el("p", {}, `${glaciers.length} Greenland glaciers (data ${version}). Click one to compare its traces with the satellite scenes they were drawn on.`),
     el("a", { href: formatRoute({ view: "list" }) }, "List of all glaciers"),
+    contact(),
   ), mapBox);
 
   const lons = glaciers.map((g) => g.lon), lats = glaciers.map((g) => g.lat);

@@ -6,9 +6,10 @@ import { zip } from "./zip";
 export const SIMPLIFIED_NOTE =
   "Simplified display geometry, within 6 m of the original. For full resolution, download the GeoPackage.";
 
+export const PAPER_URL = "https://doi.org/10.5194/tc-17-3485-2023";
 export const CITATION = "Zhang, E., Catania, G., and Trugman, D. T.: AutoTerm: an automated pipeline for glacier terminus " +
   "extraction using machine learning and a \"big data\" repository of Greenland glacier termini, The Cryosphere, 17, " +
-  "3485–3503, https://doi.org/10.5194/tc-17-3485-2023, 2023.";
+  `3485–3503, ${PAPER_URL}, 2023.`;
 
 /** "GID85_traces", plus the chosen sensors and seasons when they leave some out: "GID85_traces_S1-S2_DJF". */
 export function traceDownloadName(id: string, sensors: string[], available: string[], seasons: string[]): string {
