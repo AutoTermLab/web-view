@@ -22,7 +22,7 @@ export function parseRoute(hash: string): Route {
   const seasons = params.getAll("season");
   if (seasons.length) route.seasons = seasons;
   if (params.get("color") === "season") route.color = "season"; // coloring by sensor is the default
-  if (params.get("others") === "1") route.others = true;
+  if (params.get("others") === "1" || route.color) route.others = true; // the season colors are the other traces' colors
   const at = ["lon", "lat", "zoom"].map((key) => params.get(key));
   if (at.every((v) => v && Number.isFinite(+v))) route.at = at.map(Number) as [number, number, number];
   return route;

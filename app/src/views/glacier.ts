@@ -134,6 +134,7 @@ function mount(map: MapLibre, panel: HTMLElement, route: GlacierRoute, version: 
   // The swatches beside the sensor or the season boxes are the legend; CSS shows the set that matches.
   const bySeason = el("input", { type: "checkbox", role: "switch", checked: route.color === "season" });
   bySeason.onchange = () => {
+    if (bySeason.checked && !others.checked) others.click(); // the colors are the other traces': show them
     panel.dataset.colorBy = bySeason.checked ? "season" : "sensor";
     map.setPaintProperty("traces", "line-color", traceColor(bySeason.checked ? "season" : "sensor") as never);
     update();
